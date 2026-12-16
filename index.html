@@ -47,23 +47,28 @@
     transition: background .3s, color .3s;
   }
 
-  .view {
-    margin: auto 0;
+  /* ---------- En-tête ---------- */
+  .header {
     width: 100%;
     max-width: 34rem;
     display: flex;
-    flex-direction: column;
+    justify-content: space-between;
     align-items: center;
-    gap: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1rem;
+    flex-shrink: 0;
   }
-  .hidden { display: none !important; }
+  .title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
 
   .icon-btn {
-    position: fixed;
-    top: 1.25rem;
-    right: 1.25rem;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     border: 1px solid var(--border);
     background: var(--card);
@@ -71,11 +76,26 @@
     display: grid;
     place-items: center;
     cursor: pointer;
-    transition: border-color .2s, transform .25s;
-    z-index: 10;
+    padding: 0;
+    transition: border-color .2s;
+    flex-shrink: 0;
   }
-  .icon-btn:hover { border-color: var(--accent); transform: rotate(35deg); }
+  .icon-btn:hover { border-color: var(--accent); }
   .icon-btn svg { display: block; }
+  #iconGear { transition: transform .25s; }
+  .icon-btn:hover #iconGear { transform: rotate(35deg); }
+
+  /* ---------- Vues ---------- */
+  .view {
+    width: 100%;
+    max-width: 34rem;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+  }
+  .hidden { display: none !important; }
 
   /* ---------- Timer ---------- */
   .timer-wrap {
@@ -115,7 +135,6 @@
     transition: color .3s;
   }
 
-  /* États de l'anneau */
   .ring-svg.idle .ring-progress { stroke: var(--muted); }
   .ring-svg.idle .time-display { color: var(--muted); }
 
@@ -175,21 +194,11 @@
     gap: 1.4rem;
   }
 
-  .settings-header { display: flex; align-items: center; gap: .9rem; }
-  .settings-header h1 { font-size: 1.15rem; font-weight: 650; margin: 0; }
-
-  .back-btn {
-    background: none;
-    border: none;
-    color: var(--muted);
-    font: inherit;
-    font-size: .95rem;
-    cursor: pointer;
-    padding: .3rem .5rem;
-    border-radius: .5rem;
-    transition: color .2s, background .2s;
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: 650;
+    margin: 0;
   }
-  .back-btn:hover { color: var(--fg); background: var(--bg); }
 
   .field { display: flex; flex-direction: column; gap: .55rem; }
   .field > label { font-size: .85rem; font-weight: 600; color: var(--muted); letter-spacing: .01em; }
@@ -212,8 +221,47 @@
 
   .import-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 
+  /* Volume slider */
+  .volume-row { display: flex; align-items: center; gap: .9rem; }
+  input[type="range"] {
+    flex: 1;
+    height: 6px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--ring-track);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+  }
+  .volume-value {
+    min-width: 3rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    font-size: .95rem;
+  }
+
   @media (max-width: 480px) {
-    .icon-btn { top: .9rem; right: .9rem; width: 40px; height: 40px; }
+    body { padding: 1rem; }
+    .icon-btn { width: 34px; height: 34px; }
     .settings-card { padding: 1.1rem; }
     .btn { padding: .75rem 1.3rem; font-size: .95rem; }
   }
@@ -221,12 +269,18 @@
 </head>
 <body>
 
-<button id="settingsBtn" class="icon-btn" aria-label="Ouvrir les paramètres">
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="3"></circle>
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-  </svg>
-</button>
+<header class="header">
+  <h1 class="title">Timer-1000</h1>
+  <button id="headerBtn" class="icon-btn" aria-label="Ouvrir les paramètres">
+    <svg id="iconGear" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+    <svg id="iconBack" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+  </button>
+</header>
 
 <main id="timerView" class="view">
   <div class="timer-wrap">
@@ -244,10 +298,7 @@
 
 <main id="settingsView" class="view hidden">
   <div class="settings-card">
-    <div class="settings-header">
-      <button id="backBtn" class="back-btn">← Retour</button>
-      <h1>Paramètres</h1>
-    </div>
+    <h2 class="card-title">Paramètres</h2>
 
     <div class="field">
       <label for="minInput">Temps du minuteur</label>
@@ -264,6 +315,14 @@
       <div class="time-row">
         <input type="number" id="soundDurInput" min="1" max="30" step="1" value="3" inputmode="numeric">
         <span>s</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="volumeInput">Volume du son</label>
+      <div class="volume-row">
+        <input type="range" id="volumeInput" min="0" max="100" step="5" value="50">
+        <span id="volumeValue" class="volume-value">50 %</span>
       </div>
     </div>
 
@@ -291,6 +350,7 @@
   const COOKIE_SOUND_DUR    = 't1000_sounddur';
   const COOKIE_SOUND_TYPE   = 't1000_soundtype';
   const COOKIE_CUSTOM_NAME  = 't1000_customname';
+  const COOKIE_VOLUME       = 't1000_volume';
 
   const RING_RADIUS = 100;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
@@ -302,10 +362,11 @@
   };
 
   /* ==================== DOM ==================== */
-  const settingsBtn  = document.getElementById('settingsBtn');
+  const headerBtn    = document.getElementById('headerBtn');
+  const iconGear     = document.getElementById('iconGear');
+  const iconBack     = document.getElementById('iconBack');
   const timerView    = document.getElementById('timerView');
   const settingsView = document.getElementById('settingsView');
-  const backBtn      = document.getElementById('backBtn');
 
   const ringSvg      = document.getElementById('ringSvg');
   const ringProgress = document.getElementById('ringProgress');
@@ -313,17 +374,20 @@
   const restartBtn   = document.getElementById('restartBtn');
   const stopBtn      = document.getElementById('stopBtn');
 
-  const minInput     = document.getElementById('minInput');
-  const secInput     = document.getElementById('secInput');
-  const soundDurInput= document.getElementById('soundDurInput');
-  const soundSelect  = document.getElementById('soundSelect');
-  const importBtn    = document.getElementById('importBtn');
-  const fileInput    = document.getElementById('fileInput');
+  const minInput      = document.getElementById('minInput');
+  const secInput      = document.getElementById('secInput');
+  const soundDurInput = document.getElementById('soundDurInput');
+  const volumeInput   = document.getElementById('volumeInput');
+  const volumeValue   = document.getElementById('volumeValue');
+  const soundSelect   = document.getElementById('soundSelect');
+  const importBtn     = document.getElementById('importBtn');
+  const fileInput     = document.getElementById('fileInput');
 
   /* ==================== État ==================== */
   let timerDuration = 120;
   let soundDuration = 3;
   let soundType     = 'notes';
+  let soundVolume   = 50;   // 0-100 %
   let customName    = '';
   let customAudioUrl= null;
   let customAudio   = null;
@@ -336,6 +400,9 @@
   let audioCtx    = null;
   let activeOscs  = [];
   let soundTimeout= null;
+
+  let isSettingsOpen = false;
+  let wakeLock = null;
 
   /* ==================== Cookies ==================== */
   function setCookie(name, value) {
@@ -380,6 +447,22 @@
     });
   }
 
+  /* ==================== Wake Lock ==================== */
+  async function acquireWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch (e) { /* API non supportée ou refusée : on continue sans */ }
+  }
+  function releaseWakeLock() {
+    if (wakeLock) {
+      try { wakeLock.release(); } catch (e) {}
+      wakeLock = null;
+    }
+  }
+
   /* ==================== Audio ==================== */
   function getCtx() {
     if (!audioCtx) {
@@ -404,6 +487,7 @@
     const ctx = getCtx();
     if (!ctx) return;
     const preset = PRESETS[type] || PRESETS.notes;
+    const gainLevel = Math.max(0.0001, soundVolume / 100); // 0-1
     const now = ctx.currentTime + 0.04;
     const end = now + duration;
     let t = now;
@@ -417,7 +501,7 @@
         osc.type = preset.wave;
         osc.frequency.value = f;
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.22, t + 0.015);
+        g.gain.linearRampToValueAtTime(gainLevel, t + 0.015);
         g.gain.exponentialRampToValueAtTime(0.0001, t + preset.noteDur);
         osc.connect(g);
         g.connect(ctx.destination);
@@ -435,7 +519,10 @@
     if (!customAudio || customAudio.src !== customAudioUrl) {
       customAudio = new Audio(customAudioUrl);
       customAudio.loop = true;
+      customAudio.playsInline = true;
+      customAudio.setAttribute('playsinline', '');
     }
+    try { customAudio.volume = Math.max(0, Math.min(1, soundVolume / 100)); } catch (e) {}
     try {
       customAudio.currentTime = 0;
       customAudio.play().catch(() => {});
@@ -470,9 +557,9 @@
     ringProgress.style.strokeDashoffset = RING_CIRC * (1 - frac);
 
     let cls = 'idle';
-    if (state === 'running')      cls = remaining <= 10 ? 'warning' : 'running';
-    else if (state === 'paused')  cls = 'paused';
-    else if (state === 'finished')cls = 'finished';
+    if (state === 'running')       cls = remaining <= 10 ? 'warning' : 'running';
+    else if (state === 'paused')   cls = 'paused';
+    else if (state === 'finished') cls = 'finished';
 
     ringSvg.classList.remove('idle', 'running', 'warning', 'paused', 'finished');
     ringSvg.classList.add(cls);
@@ -493,6 +580,7 @@
     intervalId = null;
     remaining = 0;
     state = 'finished';
+    releaseWakeLock();
     updateUI();
     playSound();
   }
@@ -505,6 +593,7 @@
     state = 'running';
     clearInterval(intervalId);
     intervalId = setInterval(tick, 100);
+    acquireWakeLock();
     updateUI();
   }
 
@@ -514,6 +603,7 @@
     intervalId = null;
     remaining = Math.max(0, (endTime - Date.now()) / 1000);
     state = 'paused';
+    releaseWakeLock();
     updateUI();
   }
 
@@ -523,6 +613,7 @@
     state = 'running';
     clearInterval(intervalId);
     intervalId = setInterval(tick, 100);
+    acquireWakeLock();
     updateUI();
   }
 
@@ -533,7 +624,7 @@
     remaining = timerDuration;
     state = 'idle';
     updateUI();
-    startTimer(); // démarrage manuel via le bouton Redémarrage
+    startTimer();
   }
 
   /* ==================== Persistance ==================== */
@@ -545,6 +636,10 @@
     const sd = parseInt(getCookie(COOKIE_SOUND_DUR), 10);
     if (Number.isFinite(sd) && sd > 0) {
       soundDuration = Math.min(Math.max(sd, 1), 30);
+    }
+    const sv = parseInt(getCookie(COOKIE_VOLUME), 10);
+    if (Number.isFinite(sv) && sv >= 0) {
+      soundVolume = Math.min(Math.max(sv, 0), 100);
     }
     const st = getCookie(COOKIE_SOUND_TYPE);
     if (st === 'notes' || st === 'beep' || st === 'chime' || st === 'custom') {
@@ -576,20 +671,33 @@
     minInput.value = Math.floor(timerDuration / 60);
     secInput.value = timerDuration % 60;
     soundDurInput.value = soundDuration;
+    volumeInput.value = soundVolume;
+    volumeValue.textContent = soundVolume + ' %';
     renderSoundSelect();
   }
 
   function openSettings() {
+    isSettingsOpen = true;
     fillSettingsForm();
     timerView.classList.add('hidden');
     settingsView.classList.remove('hidden');
-    settingsBtn.classList.add('hidden');
+    iconGear.classList.add('hidden');
+    iconBack.classList.remove('hidden');
+    headerBtn.setAttribute('aria-label', 'Retour');
   }
 
   function closeSettings() {
+    isSettingsOpen = false;
     settingsView.classList.add('hidden');
     timerView.classList.remove('hidden');
-    settingsBtn.classList.remove('hidden');
+    iconGear.classList.remove('hidden');
+    iconBack.classList.add('hidden');
+    headerBtn.setAttribute('aria-label', 'Ouvrir les paramètres');
+  }
+
+  function toggleSettings() {
+    if (isSettingsOpen) closeSettings();
+    else openSettings();
   }
 
   /* ==================== Événements ==================== */
@@ -604,8 +712,7 @@
     else if (state === 'paused') resumeTimer();
   });
 
-  settingsBtn.addEventListener('click', openSettings);
-  backBtn.addEventListener('click', closeSettings);
+  headerBtn.addEventListener('click', toggleSettings);
 
   function commitTimerDuration() {
     let m = parseInt(minInput.value, 10);
@@ -627,6 +734,7 @@
       stopAllSound();
       clearInterval(intervalId);
       intervalId = null;
+      releaseWakeLock();
       remaining = timerDuration;
       state = 'idle';
       updateUI();
@@ -644,6 +752,15 @@
     soundDuration = d;
     soundDurInput.value = d;
     setCookie(COOKIE_SOUND_DUR, String(d));
+  });
+
+  volumeInput.addEventListener('input', () => {
+    let v = parseInt(volumeInput.value, 10);
+    if (!Number.isFinite(v) || v < 0) v = 0;
+    v = Math.min(v, 100);
+    soundVolume = v;
+    volumeValue.textContent = v + ' %';
+    setCookie(COOKIE_VOLUME, String(v));
   });
 
   soundSelect.addEventListener('change', () => {
@@ -674,8 +791,15 @@
     fileInput.value = '';
   });
 
+  // Gestion veille / retour au premier plan
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && state === 'running') tick();
+    if (document.hidden) return;
+    if (state === 'running') {
+      acquireWakeLock();
+      const rem = (endTime - Date.now()) / 1000;
+      if (rem <= 0) finishTimer();
+      else tick();
+    }
   });
 
   // Débloque l'AudioContext au premier geste utilisateur

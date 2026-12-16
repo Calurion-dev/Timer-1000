@@ -47,7 +47,6 @@
     transition: background .3s, color .3s;
   }
 
-  /* ---------- En-tête ---------- */
   .header {
     width: 100%;
     max-width: 34rem;
@@ -85,7 +84,6 @@
   #iconGear { transition: transform .25s; }
   .icon-btn:hover #iconGear { transform: rotate(35deg); }
 
-  /* ---------- Vues ---------- */
   .view {
     width: 100%;
     max-width: 34rem;
@@ -97,7 +95,6 @@
   }
   .hidden { display: none !important; }
 
-  /* ---------- Timer ---------- */
   .timer-wrap {
     position: relative;
     width: min(70vw, 300px);
@@ -157,7 +154,6 @@
     50% { opacity: .35; }
   }
 
-  /* ---------- Boutons ---------- */
   .buttons { display: flex; gap: .9rem; flex-wrap: wrap; justify-content: center; }
 
   .btn {
@@ -181,7 +177,6 @@
 
   .btn-small { padding: .55rem 1.1rem; font-size: .9rem; }
 
-  /* ---------- Paramètres ---------- */
   #settingsView { align-items: stretch; gap: 1.25rem; }
 
   .settings-card {
@@ -221,7 +216,6 @@
 
   .import-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 
-  /* Volume slider */
   .volume-row { display: flex; align-items: center; gap: .9rem; }
   input[type="range"] {
     flex: 1;
@@ -252,7 +246,7 @@
     cursor: pointer;
   }
   .volume-value {
-    min-width: 3rem;
+    min-width: 3.4rem;
     text-align: right;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
@@ -319,10 +313,10 @@
     </div>
 
     <div class="field">
-      <label for="volumeInput">Volume du son</label>
+      <label for="volumeInput">Volume du son <span style="font-weight:400;opacity:.7">(jusqu'à 150%)</span></label>
       <div class="volume-row">
-        <input type="range" id="volumeInput" min="0" max="100" step="5" value="50">
-        <span id="volumeValue" class="volume-value">50 %</span>
+        <input type="range" id="volumeInput" min="0" max="150" step="5" value="100">
+        <span id="volumeValue" class="volume-value">100 %</span>
       </div>
     </div>
 
@@ -355,10 +349,30 @@
   const RING_RADIUS = 100;
   const RING_CIRC = 2 * Math.PI * RING_RADIUS;
 
+  /* Presets audio
+     - "notes" : arpège C majeur aigu, onde carrée => perçant, audible par-dessus une musique
+     - "beep"  : bip unique aigu, onde carrée
+     - "chime" : carillon doux, onde triangle
+  */
   const PRESETS = {
-    notes: { notes: [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25], noteDur: 0.18, gap: 0.06, wave: 'sine' },
-    beep:  { notes: [880], noteDur: 0.22, gap: 0.16, wave: 'sine' },
-    chime: { notes: [1046.5, 880, 783.99, 659.25, 523.25], noteDur: 0.32, gap: 0.05, wave: 'triangle' }
+    notes: {
+      notes: [659.25, 783.99, 1046.5, 1318.51, 1567.98, 1318.51, 1046.5, 783.99],
+      noteDur: 0.12,
+      gap: 0.04,
+      wave: 'square'
+    },
+    beep: {
+      notes: [1046.5],
+      noteDur: 0.22,
+      gap: 0.16,
+      wave: 'square'
+    },
+    chime: {
+      notes: [1046.5, 880, 783.99, 659.25, 523.25],
+      noteDur: 0.32,
+      gap: 0.05,
+      wave: 'triangle'
+    }
   };
 
   /* ==================== DOM ==================== */
@@ -387,10 +401,9 @@
   let timerDuration = 120;
   let soundDuration = 3;
   let soundType     = 'notes';
-  let soundVolume   = 50;   // 0-100 %
+  let soundVolume   = 100;   // 0-150 % (100 % = gain 1.0, 150 % = gain 1.5)
   let customName    = '';
   let customAudioUrl= null;
-  let customAudio   = null;
 
   let remaining = 120;
   let state     = 'idle';   // idle | running | paused | finished
@@ -400,6 +413,11 @@
   let audioCtx    = null;
   let activeOscs  = [];
   let soundTimeout= null;
+
+  // Références pour la lecture audio personnalisée via Web Audio
+  let customAudio       = null;
+  let customAudioSource = null;
+  let customAudioGain   = null;
 
   let isSettingsOpen = false;
   let wakeLock = null;
@@ -454,7 +472,7 @@
         wakeLock = await navigator.wakeLock.request('screen');
         wakeLock.addEventListener('release', () => { wakeLock = null; });
       }
-    } catch (e) { /* API non supportée ou refusée : on continue sans */ }
+    } catch (e) { /* API non supportée ou refusée */ }
   }
   function releaseWakeLock() {
     if (wakeLock) {
@@ -481,13 +499,26 @@
     if (customAudio) {
       try { customAudio.pause(); customAudio.currentTime = 0; } catch (e) {}
     }
+    if (customAudioSource) {
+      try { customAudioSource.disconnect(); } catch (e) {}
+      customAudioSource = null;
+    }
+    if (customAudioGain) {
+      try { customAudioGain.disconnect(); } catch (e) {}
+      customAudioGain = null;
+    }
+  }
+
+  // Renvoie le gain max (1.5 si volume à 150 %)
+  function getGainLevel() {
+    return Math.max(0.0001, soundVolume / 100);
   }
 
   function playPresetSound(type, duration) {
     const ctx = getCtx();
     if (!ctx) return;
     const preset = PRESETS[type] || PRESETS.notes;
-    const gainLevel = Math.max(0.0001, soundVolume / 100); // 0-1
+    const gainLevel = getGainLevel();
     const now = ctx.currentTime + 0.04;
     const end = now + duration;
     let t = now;
@@ -514,20 +545,35 @@
     soundTimeout = setTimeout(stopAllSound, duration * 1000 + 200);
   }
 
+  // Pour un son importé, on passe par Web Audio afin de supporter un gain > 1.0
   function playCustomSound(duration) {
     if (!customAudioUrl) { playPresetSound('notes', duration); return; }
-    if (!customAudio || customAudio.src !== customAudioUrl) {
-      customAudio = new Audio(customAudioUrl);
-      customAudio.loop = true;
-      customAudio.playsInline = true;
-      customAudio.setAttribute('playsinline', '');
-    }
-    try { customAudio.volume = Math.max(0, Math.min(1, soundVolume / 100)); } catch (e) {}
+
+    const ctx = getCtx();
+    if (!ctx) return;
+
     try {
-      customAudio.currentTime = 0;
-      customAudio.play().catch(() => {});
-    } catch (e) {}
-    soundTimeout = setTimeout(stopAllSound, duration * 1000);
+      const audio = new Audio(customAudioUrl);
+      audio.loop = true;
+      audio.playsInline = true;
+      audio.setAttribute('playsinline', '');
+
+      const source = ctx.createMediaElementSource(audio);
+      const gain   = ctx.createGain();
+      gain.gain.value = getGainLevel();
+      source.connect(gain);
+      gain.connect(ctx.destination);
+
+      customAudio       = audio;
+      customAudioSource = source;
+      customAudioGain   = gain;
+
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+      soundTimeout = setTimeout(stopAllSound, duration * 1000);
+    } catch (e) {
+      console.error('Custom audio failed:', e);
+    }
   }
 
   function playSound() {
@@ -639,7 +685,7 @@
     }
     const sv = parseInt(getCookie(COOKIE_VOLUME), 10);
     if (Number.isFinite(sv) && sv >= 0) {
-      soundVolume = Math.min(Math.max(sv, 0), 100);
+      soundVolume = Math.min(Math.max(sv, 0), 150);
     }
     const st = getCookie(COOKIE_SOUND_TYPE);
     if (st === 'notes' || st === 'beep' || st === 'chime' || st === 'custom') {
@@ -687,6 +733,8 @@
   }
 
   function closeSettings() {
+    // Synchronise les champs avec les valeurs réellement commitées
+    fillSettingsForm();
     isSettingsOpen = false;
     settingsView.classList.add('hidden');
     timerView.classList.remove('hidden');
@@ -714,20 +762,33 @@
 
   headerBtn.addEventListener('click', toggleSettings);
 
+  // Sélectionne le contenu au focus pour faciliter la saisie
+  [minInput, secInput, soundDurInput].forEach(input => {
+    input.addEventListener('focus', () => {
+      try { input.select(); } catch (e) {}
+    });
+  });
+
+  /* ---------- Commit de la durée du minuteur ---------- */
   function commitTimerDuration() {
-    let m = parseInt(minInput.value, 10);
-    let s = parseInt(secInput.value, 10);
+    // Lecture des valeurs ; un champ vide est traité comme 0
+    const minRaw = minInput.value.trim();
+    const secRaw = secInput.value.trim();
+
+    let m = minRaw === '' ? 0 : parseInt(minRaw, 10);
+    let s = secRaw === '' ? 0 : parseInt(secRaw, 10);
+
     if (!Number.isFinite(m) || m < 0) m = 0;
     if (!Number.isFinite(s) || s < 0) s = 0;
     m = Math.min(m, 99);
     s = Math.min(s, 59);
+
     const total = m * 60 + s;
 
-    if (total <= 0) {
-      minInput.value = Math.floor(timerDuration / 60);
-      secInput.value = timerDuration % 60;
-      return;
-    }
+    // Si le total est nul ou négatif, on ne commit pas et on NE revert PAS
+    // les champs (l'utilisateur peut être en train de saisir 0:30 par ex.)
+    if (total <= 0) return;
+
     if (total !== timerDuration) {
       timerDuration = total;
       setCookie(COOKIE_DURATION, String(timerDuration));
@@ -739,35 +800,43 @@
       state = 'idle';
       updateUI();
     }
+
+    // Reflète les valeurs effectivement retenues (bornées)
     minInput.value = Math.floor(timerDuration / 60);
     secInput.value = timerDuration % 60;
   }
   minInput.addEventListener('change', commitTimerDuration);
   secInput.addEventListener('change', commitTimerDuration);
 
+  /* ---------- Durée du son ---------- */
   soundDurInput.addEventListener('change', () => {
-    let d = parseInt(soundDurInput.value, 10);
-    if (!Number.isFinite(d) || d < 1) d = 1;
+    const raw = soundDurInput.value.trim();
+    if (raw === '') return;
+    let d = parseInt(raw, 10);
+    if (!Number.isFinite(d) || d < 1) return;
     d = Math.min(d, 30);
     soundDuration = d;
     soundDurInput.value = d;
     setCookie(COOKIE_SOUND_DUR, String(d));
   });
 
+  /* ---------- Volume (0-150 %) ---------- */
   volumeInput.addEventListener('input', () => {
     let v = parseInt(volumeInput.value, 10);
     if (!Number.isFinite(v) || v < 0) v = 0;
-    v = Math.min(v, 100);
+    v = Math.min(v, 150);
     soundVolume = v;
     volumeValue.textContent = v + ' %';
     setCookie(COOKIE_VOLUME, String(v));
   });
 
+  /* ---------- Type de son ---------- */
   soundSelect.addEventListener('change', () => {
     soundType = soundSelect.value;
     setCookie(COOKIE_SOUND_TYPE, soundType);
   });
 
+  /* ---------- Import son ---------- */
   importBtn.addEventListener('click', () => fileInput.click());
 
   fileInput.addEventListener('change', async () => {
@@ -791,7 +860,7 @@
     fileInput.value = '';
   });
 
-  // Gestion veille / retour au premier plan
+  /* ---------- Retour au premier plan (écran rallumé) ---------- */
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     if (state === 'running') {
